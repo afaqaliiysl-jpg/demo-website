@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Supabase Demo Website</title>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 600px; margin: 20px auto; padding: 20px; background-color: #f4f4f9; }
+        h1 { color: #333; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; }
+        input, textarea { width: 100%; padding: 8px; box-sizing: border-box; }
+        button { padding: 10px 15px; background-color: #3ecf8e; color: white; border: none; cursor: pointer; border-radius: 4px; }
+        button:hover { background-color: #36b37e; }
+        #messages { margin-top: 20px; border-top: 1px solid #ccc; padding-top: 10px; }
+        .message-item { background: white; padding: 10px; margin-bottom: 10px; border-radius: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .message-item strong { color: #3ecf8e; }
+    </style>
+</head>
+<body>
+    <h1>Guestbook Demo</h1>
+    <p>This website uses <strong>Supabase</strong> for the backend and is hosted on <strong>GitHub</strong>.</p>
+    
+    <div class="form-group">
+        <label for="name">Name:</label>
+        <input type="text" id="name" placeholder="Your Name">
+    </div>
+    <div class="form-group">
+        <label for="message">Message:</label>
+        <textarea id="message" rows="3" placeholder="Write something..."></textarea>
+    </div>
+    <button onclick="sendMessage()">Send Message</button>
+
+    <div id="messages">
+        <h3>Messages</h3>
+        <div id="message-list">Loading messages...</div>
+    </div>
+
+    <script>
+        // Supabase configuration
+        const SUPABASE_URL = 'https://kuuenfxmxccofugaqxon.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_publishable_Nt3crMjhdQWiSOSIL0AgUQ_jEagOqHr';
+        
+        const supabase = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        async function fetchMessages() {
+            const { data, error } = await supabase
+                .from('messages')
+                .select('*')
+                .order('created_at', { ascending: false });
+
+            if (error) {
+                console.error('Error fetching messages:', error);
+                return;
+            }
+
+            const list = document.getElementById('message-list');
+            list.innerHTML = '';
+            data.forEach(msg => {
+                const div = document.createElement('div');
+                div.className = 'message-item';
+                div.innerHTML = `<strong>${msg.name}</strong>: ${msg.message} <br><small>${new Date(msg.created_at).toLocaleString()}</small>`;
+                list.appendChild(div);
+            });
+        }
+
+        async function sendMessage() {
+            const name = document.getElementById('name').value;
+            const message = document.getElementById('message').value;
+
+            if (!name || !message) {
+                alert('Please fill in both fields');
+                return;
+            }
+
+            const { error } = await supabase
+                .from('messages')
+                .insert([{ name, message }]);
+
+            if (error) {
+                alert('Error sending message: ' + error.message);
+            } else {
+                document.getElementById('name').value = '';
+                document.getElementById('message').value = '';
+                fetchMessages();
+            }
+        }
+
+        // Initial fetch
+        fetchMessages();
+    </script>
+</body>
+</html>
